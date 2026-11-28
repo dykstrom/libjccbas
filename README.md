@@ -58,12 +58,15 @@ make
 # Build and run tests
 make test
 
-# Package with Maven
-mvn package
+# Package a release bundle in dist/
+make dist
+
+# Show all available targets
+make help
 ```
 
 ## Documentation
 
 - [`AGENTS.md`](AGENTS.md) - Project overview, stack, directory index, and commands
 - [`docs/`](docs/) - Durable project context: build system, module layout, and how to add functions
-- [`docs/system/release-process.md`](docs/system/release-process.md) - Release process using the Maven Release Plugin
+- [`docs/system/release-process.md`](docs/system/release-process.md) - How releases are cut with `make release`

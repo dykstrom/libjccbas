@@ -5,7 +5,7 @@ programs compiled with JCC's LLVM backend. `GOSUB`/`RETURN` does not map to the
 native `call`/`ret` — it is a computed goto with a manually managed return-address
 stack. The compiler emits calls into this module and drives the branching itself.
 
-The API (`main/inc/gosub.h`, implemented in `main/src/gosub.c`):
+The API (`include/jccbas/gosub.h`, implemented in `src/gosub.c`):
 
 ```c
 void  bas_gosub_push(void* addr);  // push a return address

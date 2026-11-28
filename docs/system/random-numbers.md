@@ -1,6 +1,6 @@
-# Random numbers (`randomize_rnd`)
+# Random numbers
 
-`bas_randomize_f64` and `bas_rnd_f64` in `main/src/randomize_rnd.c` copy the
+`bas_randomize_f64` and `bas_rnd_f64` in `src/core.c` copy the
 QuickBASIC 4.5 random number generator bit for bit. [ADR 0002](../adr/0002-copy-quickbasic-random-number-generator.md)
 records why. The module does not use the C library's `rand`, so the same seed
 gives the same numbers on every platform.
@@ -12,8 +12,8 @@ sequence, call `bas_rnd_f64(-1.0)` before `bas_randomize_f64`.
 
 ## Tests
 
-The golden tests in `test/src/test_randomize_rnd.c` depend on the initial seed.
-They must run first in `main()`, in their current order. Add new tests after them.
+The golden tests in `tests/test_core.c` depend on the initial seed. They must
+run first in `main()`, in their current order. Add new tests after them.
 
 The expected values were confirmed in QuickBASIC 4.5 under DOSBox with the
 program below. It prints each seed as an integer, in the same order as the

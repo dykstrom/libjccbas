@@ -5,7 +5,7 @@ backend. It is a **precise, non-moving mark-and-sweep** collector with
 compiler-managed roots (a shadow stack). It is single-threaded and not
 async-signal-safe, and uses only ISO C (no platform code beyond `getenv`/`fopen`).
 
-The public API (`main/inc/jcc_gc.h`) is **fixed** by
+The public API (`include/jccbas/jcc_gc.h`) is **fixed** by
 [jcc#63](https://github.com/dykstrom/jcc/issues/63) §3.2. This repository holds
 the canonical `jcc_gc.h`/`jcc_gc.c`; libjcccol vendors identical copies. Do not
 change signatures without updating jcc#63 first. The header is kept verbatim to
@@ -15,8 +15,8 @@ the spec (no GPL banner) so the vendored copies stay byte-identical.
 
 `jcc_gc_register(p)` transfers ownership of a `malloc`'d block `p` to the GC and
 returns `p`. Unreachable blocks are later reclaimed with `free()` (or the type's
-`finalize` callback). The runtime string functions keep allocating with `malloc`
-and are unaware of the GC — the compiler wraps their results in
+`finalize` callback). The runtime string functions keep allocating with
+`bas_malloc` (a `malloc` wrapper) and are unaware of the GC — the compiler wraps their results in
 `jcc_gc_register`.
 
 ## Roots

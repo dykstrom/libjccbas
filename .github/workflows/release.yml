@@ -3,16 +3,16 @@ name: release
 on:
   push:
     tags:
-      - 'v*'  # Trigger on version tags like v1.5.1, v2.0.0, etc.
+      - 'v*'  # Trigger on version tags like v3.0.0, v3.1.0, etc.
   workflow_dispatch:  # Allow manual trigger for testing
 
 jobs:
-  # Check that the tag is on the master branch before proceeding
+  # Check that the tag is on the master/main branch before proceeding
   verify-branch:
-    name: Verify tag is on master branch
+    name: Verify tag is on release branch
     runs-on: ubuntu-latest
     outputs:
-      on_master: ${{ steps.check.outputs.on_master }}
+      on_release_branch: ${{ steps.check.outputs.on_release_branch }}
 
     steps:
       - name: Checkout code
@@ -20,27 +20,26 @@ jobs:
         with:
           fetch-depth: 0  # Fetch all history for all branches and tags
 
-      - name: Check if tag is on master
+      - name: Check if tag is on master or main
         id: check
         run: |
-          # Get the commit hash that the tag points to
-          TAG_COMMIT=$(git rev-list -n 1 $GITHUB_REF)
+          TAG_COMMIT=$(git rev-list -n 1 "$GITHUB_REF")
           echo "Tag commit: $TAG_COMMIT"
 
-          # Check if this commit exists in master branch
-          if git merge-base --is-ancestor $TAG_COMMIT origin/master; then
-            echo "✓ Tag is on master branch"
-            echo "on_master=true" >> $GITHUB_OUTPUT
+          if git merge-base --is-ancestor "$TAG_COMMIT" origin/master 2>/dev/null \
+             || git merge-base --is-ancestor "$TAG_COMMIT" origin/main 2>/dev/null; then
+            echo "Tag is on a release branch"
+            echo "on_release_branch=true" >> "$GITHUB_OUTPUT"
           else
-            echo "✗ Tag is NOT on master branch"
-            echo "on_master=false" >> $GITHUB_OUTPUT
+            echo "Tag is NOT on master or main"
+            echo "on_release_branch=false" >> "$GITHUB_OUTPUT"
             exit 1
           fi
 
   build-and-test:
     name: Build ${{ matrix.platform }}
     runs-on: ${{ matrix.os }}
-    needs: verify-branch  # Only run if tag is on master
+    needs: verify-branch
 
     strategy:
       fail-fast: false
@@ -50,7 +49,7 @@ jobs:
           - platform: windows-x86_64
             os: windows-latest
             arch: x86_64
-            artifact_pattern: "*.zip"
+            artifact_ext: zip
             msys2_system: CLANG64
             msys2_clang_pkg: mingw-w64-clang-x86_64-clang
             msys2_llvm_pkg: mingw-w64-clang-x86_64-llvm
@@ -60,7 +59,7 @@ jobs:
           - platform: windows-arm64
             os: windows-11-arm
             arch: arm64
-            artifact_pattern: "*.zip"
+            artifact_ext: zip
             msys2_system: CLANGARM64
             msys2_clang_pkg: mingw-w64-clang-aarch64-clang
             msys2_llvm_pkg: mingw-w64-clang-aarch64-llvm
@@ -70,38 +69,30 @@ jobs:
           - platform: macos-arm64
             os: macos-latest
             arch: arm64
-            artifact_pattern: "*.tar.gz"
+            artifact_ext: tar.gz
 
           # macOS x86_64 (Intel)
           - platform: macos-x86_64
             os: macos-15-intel
             arch: x86_64
-            artifact_pattern: "*.tar.gz"
+            artifact_ext: tar.gz
 
           # Linux x86_64
           - platform: linux-x86_64
             os: ubuntu-latest
             arch: x86_64
-            artifact_pattern: "*.tar.gz"
+            artifact_ext: tar.gz
 
           # Linux ARM64
           - platform: linux-arm64
             os: ubuntu-24.04-arm
             arch: arm64
-            artifact_pattern: "*.tar.gz"
+            artifact_ext: tar.gz
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Set up JDK
-        uses: actions/setup-java@v5
-        with:
-          distribution: 'temurin'
-          java-version: '21'
-
-      # Windows-specific: Install MSYS2 with Clang, which builds libjccbas.a.
-      # The matrix selects CLANG64 on x86_64 and CLANGARM64 on arm64.
       - name: Install MSYS2 with Clang (Windows)
         if: runner.os == 'Windows'
         uses: msys2/setup-msys2@v2
@@ -112,49 +103,39 @@ jobs:
             ${{ matrix.msys2_clang_pkg }}
             ${{ matrix.msys2_llvm_pkg }}
             make
+            tar
+            zip
 
       - name: Add MinGW to PATH (Windows)
         if: runner.os == 'Windows'
         shell: bash
         run: |
-          echo "${{ matrix.msys2_bin }}" >> $GITHUB_PATH
-          echo "C:/msys64/usr/bin" >> $GITHUB_PATH
+          echo "${{ matrix.msys2_bin }}" >> "$GITHUB_PATH"
+          echo "C:/msys64/usr/bin" >> "$GITHUB_PATH"
 
-      # Linux-specific: Install Clang
       - name: Install Clang (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y clang llvm
 
-      # macOS already has Clang installed via Xcode Command Line Tools
-
-      - name: Verify toolchains (Windows)
+      # The Windows/non-Windows pairs below differ only in `shell:`. GHA
+      # parses `shell:` before matrix substitution, so it can't be driven
+      # from a matrix field — hence the explicit duplication.
+      - name: Verify toolchain (Windows)
         if: runner.os == 'Windows'
         shell: msys2 {0}
         run: |
-          echo "=== Checking toolchains ==="
-          echo "--- Java ---"
-          java -version || true
-          echo "--- OS Info ---"
           uname -a || true
-          echo "--- Build Tools ---"
           make --version || true
           clang --version || true
-          mvn --version || true
 
-      - name: Verify toolchains (Non-Windows)
+      - name: Verify toolchain (Non-Windows)
         if: runner.os != 'Windows'
         run: |
-          echo "=== Checking toolchains ==="
-          echo "--- Java ---"
-          java -version || true
-          echo "--- OS Info ---"
           uname -a || true
-          echo "--- Build Tools ---"
           make --version || true
           clang --version || true
-          mvn --version || true
 
       - name: Build library (Windows)
         if: runner.os == 'Windows'
@@ -174,20 +155,34 @@ jobs:
         if: runner.os != 'Windows'
         run: make test
 
-      - name: Package with Maven
-        run: mvn clean package
+      # Stage + archive via `make dist`. Layout is defined in the Makefile
+      # so it stays in one place.
+      - name: Package dist bundle (Windows)
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: |
+          make dist PLATFORM=${{ matrix.platform }} ARCHIVE=${{ matrix.artifact_ext }}
+          ls -lR dist
+
+      - name: Package dist bundle (Non-Windows)
+        if: runner.os != 'Windows'
+        run: |
+          make dist PLATFORM=${{ matrix.platform }} ARCHIVE=${{ matrix.artifact_ext }}
+          ls -lR dist
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
           name: libjccbas-${{ matrix.platform }}
-          path: target/*${{ matrix.artifact_pattern }}
+          # Version segment of the filename comes from VERSION via make dist;
+          # wildcard avoids duplicating it across workflow and Makefile.
+          path: dist/libjccbas-*-${{ matrix.platform }}.${{ matrix.artifact_ext }}
           if-no-files-found: error
           retention-days: 90  # Keep release artifacts longer than build artifacts
 
   create-release:
     name: Create GitHub Release
-    needs: [verify-branch, build-and-test]  # Requires both branch check and successful builds
+    needs: [verify-branch, build-and-test]
     runs-on: ubuntu-latest
     permissions:
       contents: write  # Required for creating releases
@@ -199,10 +194,10 @@ jobs:
       - name: Extract version from tag
         id: version
         run: |
-          # Remove 'v' prefix from tag (e.g., v1.5.1 -> 1.5.1)
+          # Remove 'v' prefix from tag (e.g., v3.0.0 -> 3.0.0)
           VERSION=${GITHUB_REF#refs/tags/v}
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "tag=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
 
       - name: Download all artifacts
         uses: actions/download-artifact@v8
@@ -215,10 +210,11 @@ jobs:
           ls -lR artifacts/
 
       - name: Create release notes
-        id: release_notes
         run: |
           cat > RELEASE_NOTES.md << 'EOF'
           ## libjccbas ${{ steps.version.outputs.version }}
+
+          The standard library for the BASIC programming language, designed for use with the [JCC compiler](https://github.com/dykstrom/jcc).
 
           ### What's Changed
 
@@ -234,21 +230,6 @@ jobs:
           - **macOS x86_64** (Intel)
           - **Linux x86_64**
           - **Linux ARM64**
-
-          ### Installation
-
-          1. Download the appropriate archive for your platform
-          2. Extract the archive
-          3. The package contains:
-             - `lib/libjccbas.a` - Static library
-             - `inc/` - C header files
-             - `README.md` - Documentation
-             - `LICENSE` - License information
-
-          ### Usage
-
-          This library is designed to work with the [JCC compiler](https://github.com/dykstrom/jcc).
-          See the JCC documentation for integration instructions.
           EOF
 
           echo "Generated release notes:"
@@ -273,9 +254,11 @@ jobs:
 
       - name: Release summary
         run: |
-          echo "### Release ${{ steps.version.outputs.version }} created successfully! :rocket:" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Tag:** ${{ steps.version.outputs.tag }}" >> $GITHUB_STEP_SUMMARY
-          echo "**Platforms:** Windows x86_64, Windows ARM64, macOS ARM64, macOS x86_64, Linux x86_64, Linux ARM64" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "View release at: https://github.com/${{ github.repository }}/releases/tag/${{ steps.version.outputs.tag }}" >> $GITHUB_STEP_SUMMARY
+          {
+            echo "### Release ${{ steps.version.outputs.version }} created successfully :rocket:"
+            echo ""
+            echo "**Tag:** ${{ steps.version.outputs.tag }}"
+            echo "**Platforms:** Windows x86_64, Windows ARM64, macOS ARM64, macOS x86_64, Linux x86_64, Linux ARM64"
+            echo ""
+            echo "View release at: https://github.com/${{ github.repository }}/releases/tag/${{ steps.version.outputs.tag }}"
+          } >> "$GITHUB_STEP_SUMMARY"

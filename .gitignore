@@ -51,10 +51,6 @@ Module.symvers
 Mkfile.old
 dkms.conf
 
-# Maven
-target/
-release.properties
-
 # Emacs
 *~
 *.*~
@@ -64,4 +60,6 @@ TAGS
 .idea/
 
 # Make
-bin/
+obj/
+build/
+dist/

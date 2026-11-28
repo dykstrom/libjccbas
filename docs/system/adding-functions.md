@@ -3,30 +3,28 @@
 ## Adding a public BASIC function
 
 1. Derive the exported name from the naming scheme in [public-api.md](public-api.md), for example `bas_left_str_i64`.
-2. Create `main/inc/function_name.h` with the function declaration (public API) and a `JCCBAS_<MODULE>_H` header guard.
-3. Create `main/src/function_name.c` with the implementation.
-4. Create `test/src/test_function_name.c` with unit tests using the `assert.h` macros.
-5. Run `make test` to verify.
+2. Choose the module, see [module-layout.md](module-layout.md). A function that uses the keyboard, the screen, or the clock goes in `core`, and a string function goes in `strings`.
+3. Declare the function in the module's public header, for example `include/jccbas/strings.h`, in the section where it belongs.
+4. Implement it in the module's source file, for example `src/strings.c`.
+5. Add a `test_<name>` function to the module's test file, for example `tests/test_strings.c`, and call it from `main`.
+6. Run `make test` to verify.
 
-The `Makefile` finds new `.c` files and tracks header dependencies by itself, so you do not edit it.
+## Adding an internal helper
 
-## Adding an internal utility function
-
-For helpers that are not part of the public BASIC API:
-
-1. Create `main/src/util_name.h` with the internal declarations.
-2. Create `main/src/util_name.c` with the implementation.
-3. The header stays in `main/src/`, so Maven never distributes it (it copies public headers only from `main/inc/`).
+Make a helper a `static` function in the source file that uses it. If several source files need the same helper, put it in an internal module in `src/`, like `mem_util`, and give it the `bas_` prefix. Its header stays in `src/`, so `make dist` never distributes it.
 
 ## Platform-specific code
 
 - Use `#ifdef _WIN32` for Windows-specific code, `#else` for Unix-like systems (macOS/Linux).
-- For reusable platform-specific code, add to or create a shared utility module (see `kbd_util`, `time_util`, `screen_util`).
+- Put platform-specific code in a `static` helper, like the ones at the top of `core.c`, so that the public functions have no `#ifdef`.
+- A `.c` file that calls a POSIX function, such as `nanosleep` or `localtime_r`, must start with `#define _POSIX_C_SOURCE 200809L`, before any `#include`. A file that calls an XSI function, such as `putenv`, must also define `_XOPEN_SOURCE 700`. Without the macro, glibc hides these functions under `-std=c11`, and the build fails on Linux only. See [build-system.md](build-system.md#compiler-flags).
+- Use functions that POSIX.1-2008 still has. For example, `usleep` was removed, so `sleep_millis` in `core.c` calls `nanosleep`.
 - Terminal-dependent tests must check `isatty()` and skip gracefully when not run in an appropriate environment.
-- On Windows the default stack is 1 MB. A test that declares large local arrays crashes there with exit code `0xC00000FD` (stack overflow) and prints nothing. Declare large arrays `static`, as `test_randomize_rnd.c` does.
+- On Windows the default stack is 1 MB. A test that declares large local arrays crashes there with exit code `0xC00000FD` (stack overflow) and prints nothing. Declare large arrays `static`, as the random number tests in `test_core.c` do.
 
 ## Code conventions
 
 - Integer returns use `int64_t` (matches JCC's integer type).
 - String parameters are `const char *`.
-- Test assertions are inline functions in `test/inc/assert.h`, named `assert_equals_<type1>_<type2>(expected, actual)` with lower-case type tokens. Available variants: `i32`, `i64`, `f64`, `str`, `ptr`, `bool`, plus array comparisons.
+- Allocate memory with `bas_malloc` and `bas_realloc` from `mem_util.h`, never with `malloc` or `realloc` directly. They never return `NULL`: on failure they print `libjccbas: out of memory` to stderr and exit with status 1. A `NULL` returned to JCC-generated code would be registered with the GC, stored in a root slot, and crash later in unrelated code. The exception is `jcc_gc.c`, which uses the C allocator directly so that it stays self-contained (libjcccol vendors an identical copy).
+- Test assertions are inline functions in `tests/assert.h`, named `assert_equals_<type1>_<type2>(expected, actual)` with lower-case type tokens. Available variants: `i32`, `i64`, `f64`, `str`, `ptr`, `bool`, plus array comparisons.

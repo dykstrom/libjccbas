@@ -1,7 +1,9 @@
 # Public API
 
-Public functions are declared in headers under `main/inc/`. Maven copies these
-headers into the distribution. The rules that keep the API compatible with JCC
+Public functions are declared in `include/jccbas/core.h`,
+`include/jccbas/strings.h` and `include/jccbas/gosub.h`, and the garbage
+collector in `include/jccbas/jcc_gc.h`. `include/jccbas.h` includes all
+four. `make dist` copies these headers into the distribution. The rules that keep the API compatible with JCC
 are in [`../architecture/public-api.md`](../architecture/public-api.md).
 
 ## Symbol naming
@@ -64,20 +66,17 @@ the alternatives.
 
 ## Other naming conventions
 
-- Header filenames are snake_case, without `$` and without the `bas_` prefix,
-  for example `mid.h` and `mki_cvi.h`.
+- The public headers live in the `jccbas/` subdirectory, like libjcccol's
+  `jcccol/`. A header named `strings.h` directly in the include path would
+  hide the system header `<strings.h>`.
 - Header guards use the `JCCBAS_<MODULE>_H` pattern, for example
-  `JCCBAS_MKI_CVI_H`. `jcc_gc.h` keeps `JCC_GC_H_`, because libjcccol vendors
+  `JCCBAS_STRINGS_H`. `jcc_gc.h` keeps `JCC_GC_H_`, because libjcccol vendors
   an identical copy.
-- Internal and `static` functions have no `bas_` prefix. The prefix marks the
-  exported API only.
-- The internal helpers are not `static`, so `libjccbas.a` still exports them
-  without a prefix. On macOS and Linux these are `Sleep`, `_kbhit`, `_getch`
-  and `_getsystime` from `kbd_util` and `time_util`, and
-  `get_cursor_position` from `screen_util`. On Windows only
-  `get_cursor_position` is exported. User C code that defines one of these
-  names can collide with libjccbas at link time.
-- The test assertions in `test/inc/assert.h` use the same lower-case type
+- Every symbol that `libjccbas.a` exports has the `bas_` prefix, except the
+  `jcc_gc_*` functions. This includes the internal helpers `bas_malloc` and
+  `bas_realloc`, because `core.c` and `strings.c` both use them.
+- `static` functions have no prefix.
+- The test assertions in `tests/assert.h` use the same lower-case type
   tokens, for example `assert_equals_i64_i64` and `assert_equals_str_str`.
 
 ## Adding a public function

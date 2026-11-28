@@ -11,19 +11,20 @@ libjccbas is the JCC BASIC standard library — the runtime library for BASIC pr
 | Language | C |
 | Build (native) | GNU Make with a single `Makefile` |
 | Compiler | Clang/LLVM on all platforms (MSYS2 on Windows) |
-| Packaging/release | Maven (assembly + release plugin) |
-| Testing | Custom C harness (`test/inc/assert.h`), one executable per function |
+| Packaging/release | `make dist` and `scripts/release.sh`; GitHub Actions publishes the release |
+| Versioning | `VERSION` file at the repo root, single source of truth |
+| Testing | Custom C harness (`tests/assert.h`), one executable per module |
 
 ## Directory index
 
 | Path | What's there |
 |------|-------------|
-| `main/inc/` | Public C headers (`.h`) for the BASIC API functions — packaged for distribution |
-| `main/src/` | C implementations (`.c`) plus internal utility headers (`*_util.h`, not distributed) |
-| `test/inc/` | Test infrastructure — `assert.h` with colored-output assertion macros |
-| `test/src/` | Unit tests, one `test_*.c` per function |
-| `main/assembly/` | Maven assembly descriptors for platform-specific packaging |
-| `bin/` | Build output (created by `make`): `libjccbas.a`, the test executables, and objects in `bin/obj/` |
+| `include/` | Public C headers (`jccbas.h` and `jccbas/*.h`) — packaged for distribution |
+| `src/` | C implementations (`core.c`, `strings.c`, `gosub.c`, `jcc_gc.c`) plus the internal `mem_util` module (not distributed) |
+| `tests/` | Unit tests, one `test_*.c` per module, plus `assert.h` with colored-output assertion macros |
+| `scripts/` | `release.sh` — bumps `VERSION`, commits, tags. Bash; macOS/Linux only |
+| `.github/workflows/` | `build.yml` (per-platform build + test), `release.yml` (dist bundles, publishes to Releases) |
+| `build/`, `obj/`, `dist/` | Generated: library and test executables, objects, release bundles. Removed by `make clean` |
 | `docs/` | Durable project context. Sub-folder layout below shows where each kind of doc goes. |
 
 ```
@@ -41,8 +42,11 @@ docs/
 |------|---------|
 | Build library + tests | `make` (Clang builds for the host platform and architecture) |
 | Run all tests | `make test` (runs every test executable; fails if a test exits non-zero or prints FAIL) |
-| Run one test | `./bin/test_chr` (macOS/Linux) or `./bin/test_chr.exe` (Windows) |
-| Clean | `make clean` (removes `bin/`) |
-| Package | `mvn package` (distribution zip/tar.gz in `target/`) |
+| Run one test | `./build/test_strings` (macOS/Linux) or `./build/test_strings.exe` (Windows) |
+| Clean | `make clean` (removes `build/`, `obj/` and `dist/`) |
+| Version | `make version` |
+| Lint | `make lint` (actionlint + shellcheck, skipped if not installed) |
+| Package | `make dist PLATFORM=macos-arm64 ARCHIVE=tar.gz` (archive in `dist/`) |
+| Release | `make release NEW_VERSION=X.Y.Z` (tests, bumps `VERSION`, commits, tags; does **not** push) |
 
 Terminal-dependent tests (INKEY$, POS, CSRLIN, read_line) check `isatty()` and skip gracefully when not run in a real terminal, so they pass silently under CI or piped output rather than failing. `make test` captures test output, so POS and CSRLIN always skip there. Run their executables directly in a terminal to exercise them.
