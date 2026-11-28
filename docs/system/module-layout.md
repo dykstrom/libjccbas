@@ -22,7 +22,7 @@ The library implements ~30 functions:
 | Category | Functions |
 |----------|-----------|
 | String | CHR$, COMMAND$, INSTR, LCASE$, LEFT$, LTRIM$, MID$, RIGHT$, RTRIM$, SPACE$, STR$, STRING$, UCASE$ |
-| Type conversion | MKD$, CVD, MKI$, CVI |
+| Type conversion | MKD$, CVD, MKS$, CVS, MKI$, CVI, MKL$, CVL |
 | Math | RANDOMIZE, RND |
 | Formatting | HEX$, OCT$ |
 | I/O | INKEY$ |

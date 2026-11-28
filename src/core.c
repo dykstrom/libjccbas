@@ -255,10 +255,15 @@ char *bas_time() {
   return result;
 }
 
-double bas_timer() {
+// Returns the number of seconds since midnight, with millisecond precision
+static double seconds_since_midnight(void) {
   struct tm t;
   unsigned millis = system_time(&t);
   return t.tm_hour * 60 * 60 + t.tm_min * 60 + t.tm_sec + millis / 1000.0;
+}
+
+float bas_timer() {
+  return (float) seconds_since_midnight();
 }
 
 void bas_sleep_f64(const double seconds) {
@@ -278,9 +283,9 @@ void bas_sleep_f64(const double seconds) {
     sleep_millis((unsigned int) (seconds * 1000.0));
 
   } else {
-    const double start = bas_timer();
+    const double start = seconds_since_midnight();
     // Loop until the time is up, or a key has been pressed
-    while (bas_timer() - start < seconds) {
+    while (seconds_since_midnight() - start < seconds) {
       sleep_millis(10);
       if (key_pressed()) {
         break;
@@ -298,7 +303,7 @@ void bas_sleep_f64(const double seconds) {
 #define RND_MULTIPLIER 16598013u
 #define RND_INCREMENT 12820163u
 #define RND_MASK 0xFFFFFFu
-#define RND_MODULUS 16777216.0
+#define RND_MODULUS 16777216.0f
 
 // The current seed, initialized to the same value as in QuickBASIC 4.5
 static uint32_t seed = 327680u;
@@ -313,20 +318,19 @@ void bas_randomize_f64(double n) {
   seed = ((m & 0xFFFFu) << 8) | (seed & 0xFFu);
 }
 
-double bas_rnd() {
-  return bas_rnd_f64(1.0);
+float bas_rnd() {
+  return bas_rnd_f32(1.0f);
 }
 
-double bas_rnd_f64(double n) {
-  if (n < 0.0) {
+float bas_rnd_f32(float n) {
+  if (n < 0.0f) {
     // Use the bits of the single precision float as the new seed
-    float f = (float) n;
     uint32_t m;
-    memcpy(&m, &f, sizeof(m));
+    memcpy(&m, &n, sizeof(m));
     seed = (m & RND_MASK) + (m >> 24);
   }
 
-  if (n != 0.0) {
+  if (n != 0.0f) {
     seed = (seed * RND_MULTIPLIER + RND_INCREMENT) & RND_MASK;
   }
 

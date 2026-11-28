@@ -30,9 +30,14 @@ Each `<type>` is a token for one parameter type, in declaration order:
 
 | BASIC type | C type | Token |
 | --- | --- | --- |
-| string | `const char *` | `str` |
-| integer | `int64_t` | `i64` |
-| floating point | `double` | `f64` |
+| `STRING` | `const char *` | `str` |
+| `INTEGER` | `int64_t` | `i64` |
+| `LONG` | `int32_t` | `i32` |
+| `SINGLE` | `float` | `f32` |
+| `DOUBLE` | `double` | `f64` |
+
+JCC's `INTEGER` is 64 bits, so `LONG` is narrower than `INTEGER`. This is the
+reverse of QuickBASIC 4.5.
 
 These rules make the mapping mechanical:
 
@@ -52,11 +57,12 @@ Examples:
 | --- | --- |
 | `CHR$(integer)` | `bas_chr_i64` |
 | `DATE$` | `bas_date` |
+| `HEX$(long)` | `bas_hex_i32` |
 | `INSTR(string, string)` | `bas_instr_str_str` |
 | `INSTR(integer, string, string)` | `bas_instr_i64_str_str` |
 | `MID$(string, integer, integer)` | `bas_mid_str_i64_i64` |
 | `RND` | `bas_rnd` |
-| `RND(float)` | `bas_rnd_f64` |
+| `RND(single)` | `bas_rnd_f32` |
 | `STRING$(integer, string)` | `bas_string_i64_str` |
 | `+` on two strings | `bas_add_str_str` |
 

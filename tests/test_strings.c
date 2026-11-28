@@ -541,6 +541,27 @@ static void test_str(void) {
   assert_equals_str_str(" 2147483700", actual);
   free(actual);
 
+  // Long version
+  actual = bas_str_i32(0);
+  assert_equals_str_str(" 0", actual);
+  free(actual);
+
+  actual = bas_str_i32(4711);
+  assert_equals_str_str(" 4711", actual);
+  free(actual);
+
+  actual = bas_str_i32(-9000);
+  assert_equals_str_str("-9000", actual);
+  free(actual);
+
+  actual = bas_str_i32(INT32_MAX);
+  assert_equals_str_str(" 2147483647", actual);
+  free(actual);
+
+  actual = bas_str_i32(INT32_MIN);
+  assert_equals_str_str("-2147483648", actual);
+  free(actual);
+
   // Float version
   actual = bas_str_f64(0.0);
   assert_equals_str_str(" 0.000000", actual);
@@ -552,6 +573,19 @@ static void test_str(void) {
 
   actual = bas_str_f64(-539.33);
   assert_equals_str_str("-539.330000", actual);
+  free(actual);
+
+  // Single version, formatted after widening to double
+  actual = bas_str_f32(0.0f);
+  assert_equals_str_str(" 0.000000", actual);
+  free(actual);
+
+  actual = bas_str_f32(0.1f);
+  assert_equals_str_str(" 0.100000", actual);
+  free(actual);
+
+  actual = bas_str_f32(-539.33f);
+  assert_equals_str_str("-539.330017", actual);
   free(actual);
 }
 
@@ -577,6 +611,22 @@ static void test_hex(void) {
   actual = bas_hex_i64(123456789);
   assert_equals_str_str("75BCD15", actual);
   free(actual);
+
+  actual = bas_hex_i32(0);
+  assert_equals_str_str("0", actual);
+  free(actual);
+
+  actual = bas_hex_i32(255);
+  assert_equals_str_str("FF", actual);
+  free(actual);
+
+  actual = bas_hex_i32(-1);
+  assert_equals_str_str("FFFFFFFF", actual);
+  free(actual);
+
+  actual = bas_hex_i32(INT32_MIN);
+  assert_equals_str_str("80000000", actual);
+  free(actual);
 }
 
 static void test_oct(void) {
@@ -601,6 +651,22 @@ static void test_oct(void) {
   actual = bas_oct_i64(123456789);
   assert_equals_str_str("726746425", actual);
   free(actual);
+
+  actual = bas_oct_i32(0);
+  assert_equals_str_str("0", actual);
+  free(actual);
+
+  actual = bas_oct_i32(255);
+  assert_equals_str_str("377", actual);
+  free(actual);
+
+  actual = bas_oct_i32(-1);
+  assert_equals_str_str("37777777777", actual);
+  free(actual);
+
+  actual = bas_oct_i32(INT32_MIN);
+  assert_equals_str_str("20000000000", actual);
+  free(actual);
 }
 
 // ---- Binary conversion ----
@@ -612,6 +678,27 @@ static void test_mkd_cvd(void) {
     double value = 1000.0 * bas_rnd() * bas_rnd() - 1000.0 * bas_rnd() * bas_rnd();
     char *s = bas_mkd_f64(value);
     assert_equals_f64_f64_f64(value, bas_cvd_str(s), 0.00001);
+    free(s);
+  }
+}
+
+static void test_mks_cvs(void) {
+  char *actual;
+
+  actual = bas_mks_f32(0.0f);
+  assert_array_equals_char_char("\0\0\0\0", actual, 5);
+  free(actual);
+
+  actual = bas_mks_f32(1.0f);
+  assert_array_equals_char_char("\0\0\x80\x3F", actual, 5);
+  free(actual);
+
+  assert_equals_f32_f32(1.0f, bas_cvs_str("\0\0\x80\x3F"));
+
+  float values[] = {0.0f, 1.0f, -1.0f, 0.1f, -539.33f, 3.4028235e38f, 1.17549435e-38f};
+  for (size_t i = 0; i < sizeof(values) / sizeof(values[0]); i++) {
+    char *s = bas_mks_f32(values[i]);
+    assert_equals_f32_f32(values[i], bas_cvs_str(s));
     free(s);
   }
 }
@@ -640,6 +727,31 @@ static void test_mki_cvi(void) {
     int value = rand() * rand() - rand() * rand();
     char *s = bas_mki_i64(value);
     assert_equals_i64_i64(value, bas_cvi_str(s));
+    free(s);
+  }
+}
+
+static void test_mkl_cvl(void) {
+  char *actual;
+
+  actual = bas_mkl_i32(0x0);
+  assert_array_equals_char_char("\0\0\0\0", actual, 5);
+  free(actual);
+
+  actual = bas_mkl_i32(0x6261);
+  assert_array_equals_char_char("ab\0\0", actual, 5);
+  free(actual);
+
+  actual = bas_mkl_i32(-1);
+  assert_array_equals_char_char("\xFF\xFF\xFF\xFF", actual, 5);
+  free(actual);
+
+  assert_equals_i32_i32(0x6261, bas_cvl_str("ab\0\0"));
+
+  int32_t values[] = {0, 1, -1, 4711, INT32_MAX, INT32_MIN};
+  for (size_t i = 0; i < sizeof(values) / sizeof(values[0]); i++) {
+    char *s = bas_mkl_i32(values[i]);
+    assert_equals_i32_i32(values[i], bas_cvl_str(s));
     free(s);
   }
 }
@@ -764,7 +876,9 @@ int main(void) {
   test_hex();
   test_oct();
   test_mkd_cvd();
+  test_mks_cvs();
   test_mki_cvi();
+  test_mkl_cvl();
   test_read_line();
   return 0;
 }

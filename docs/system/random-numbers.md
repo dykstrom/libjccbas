@@ -1,6 +1,6 @@
 # Random numbers
 
-`bas_randomize_f64` and `bas_rnd_f64` in `src/core.c` copy the
+`bas_randomize_f64`, `bas_rnd` and `bas_rnd_f32` in `src/core.c` copy the
 QuickBASIC 4.5 random number generator bit for bit. [ADR 0002](../adr/0002-copy-quickbasic-random-number-generator.md)
 records why. The module does not use the C library's `rand`, so the same seed
 gives the same numbers on every platform.
@@ -8,7 +8,12 @@ gives the same numbers on every platform.
 The generator keeps one global 24-bit seed, which starts at 327680. Calling
 `bas_randomize_f64` twice with the same seed does not restart the sequence,
 because `bas_randomize_f64` keeps the low byte of the old seed. To restart a
-sequence, call `bas_rnd_f64(-1.0)` before `bas_randomize_f64`.
+sequence, call `bas_rnd_f32(-1.0f)` before `bas_randomize_f64`.
+
+`bas_rnd` and `bas_rnd_f32` return a `float`, because `RND` returns `SINGLE` in
+QuickBASIC 4.5. Every result is the seed divided by 2^24, so a `float` holds it
+exactly. `bas_randomize_f64` keeps its `double` parameter. It builds the seed
+from the high 32 bits of the `double`, and JCC widens a `SINGLE` argument.
 
 ## Tests
 

@@ -54,6 +54,22 @@ void assert_not_equals_f64_f64(double unexpected, double actual) {
   }
 }
 
+void assert_equals_f32_f32(float expected, float actual) {
+  if (expected == actual) {
+    printf("%s\n", OK);
+  } else {
+    printf("%s: expected: %f, but was: %f\n", FAIL, expected, actual);
+  }
+}
+
+void assert_not_equals_f32_f32(float unexpected, float actual) {
+  if (unexpected != actual) {
+    printf("%s\n", OK);
+  } else {
+    printf("%s: expected difference, but was: %f\n", FAIL, unexpected);
+  }
+}
+
 void assert_equals_i32_i32(int32_t expected, int32_t actual) {
   if (expected == actual) {
     printf("%s\n", OK);
@@ -97,6 +113,26 @@ void assert_array_equals_f64_f64(double expected[], double actual[], int length)
 }
 
 void assert_array_not_equals_f64_f64(double unexpected[], double actual[], int length) {
+  for (int i = 0; i < length; i++) {
+    if (unexpected[i] != actual[i]) {
+      printf("%s\n", OK);
+      return;
+    }
+  }
+  printf("%s: expected difference, but all %d elements were equal\n", FAIL, length);
+}
+
+void assert_array_equals_f32_f32(float expected[], float actual[], int length) {
+  for (int i = 0; i < length; i++) {
+    if (expected[i] != actual[i]) {
+      printf("%s: at index %d, expected: %f, but was: %f\n", FAIL, i, expected[i], actual[i]);
+      return;
+    }
+  }
+  printf("%s\n", OK);
+}
+
+void assert_array_not_equals_f32_f32(float unexpected[], float actual[], int length) {
   for (int i = 0; i < length; i++) {
     if (unexpected[i] != actual[i]) {
       printf("%s\n", OK);

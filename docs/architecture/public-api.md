@@ -32,3 +32,8 @@ compile against the headers.
   MUST raise the major version.
   *Source: JCC links by symbol name. The 3.0.0 rename raised the major
   version for this reason.*
+- Changing the parameter or return types of an exported symbol MUST be treated
+  as an ABI break and MUST raise the major version.
+  *Source: the symbol name does not encode the return type, so the linker does
+  not catch the change. 4.0.0 changed `bas_rnd` and `bas_timer` to return
+  `float` for this reason.*

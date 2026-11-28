@@ -34,95 +34,95 @@
 #define DELTA (MAX_NUMBERS / 100.0)
 
 // Converts a 24-bit seed to the number RND returns for that seed
-#define SEED_TO_RND(seed) ((seed) / 16777216.0)
+#define SEED_TO_RND(seed) ((seed) / 16777216.0f)
 
 // Expected values below come from the QuickBASIC 4.5 algorithm. The golden
 // tests must run first, and in order, because they depend on the initial seed.
 
 static void rndZeroShouldReturnInitialSeed(void) {
-  assert_equals_f64_f64(SEED_TO_RND(327680), bas_rnd_f64(0.0));
+  assert_equals_f32_f32(SEED_TO_RND(327680), bas_rnd_f32(0.0f));
 }
 
 static void rndShouldReturnQuickBasicSequence(void) {
-  assert_equals_f64_f64(SEED_TO_RND(11837123), bas_rnd());
-  assert_equals_f64_f64(SEED_TO_RND(8949370), bas_rnd());
-  assert_equals_f64_f64(SEED_TO_RND(9722709), bas_rnd());
-  assert_equals_f64_f64(SEED_TO_RND(4858052), bas_rnd());
-  assert_equals_f64_f64(SEED_TO_RND(5065847), bas_rnd());
+  assert_equals_f32_f32(SEED_TO_RND(11837123), bas_rnd());
+  assert_equals_f32_f32(SEED_TO_RND(8949370), bas_rnd());
+  assert_equals_f32_f32(SEED_TO_RND(9722709), bas_rnd());
+  assert_equals_f32_f32(SEED_TO_RND(4858052), bas_rnd());
+  assert_equals_f32_f32(SEED_TO_RND(5065847), bas_rnd());
 }
 
 static void rndNegativeShouldReturnQuickBasicSequence(void) {
-  assert_equals_f64_f64(SEED_TO_RND(3758214), bas_rnd_f64(-1.0));
-  assert_equals_f64_f64(SEED_TO_RND(601393), bas_rnd());
-  assert_equals_f64_f64(SEED_TO_RND(1448752), bas_rnd());
+  assert_equals_f32_f32(SEED_TO_RND(3758214), bas_rnd_f32(-1.0f));
+  assert_equals_f32_f32(SEED_TO_RND(601393), bas_rnd());
+  assert_equals_f32_f32(SEED_TO_RND(1448752), bas_rnd());
 }
 
 static void randomizeShouldReturnQuickBasicSequence(void) {
-  bas_rnd_f64(-1.0);
+  bas_rnd_f32(-1.0f);
   bas_randomize_f64(10);
-  assert_equals_f64_f64(SEED_TO_RND(2410801), bas_rnd());
-  assert_equals_f64_f64(SEED_TO_RND(3360560), bas_rnd());
-  assert_equals_f64_f64(SEED_TO_RND(8554803), bas_rnd());
+  assert_equals_f32_f32(SEED_TO_RND(2410801), bas_rnd());
+  assert_equals_f32_f32(SEED_TO_RND(3360560), bas_rnd());
+  assert_equals_f32_f32(SEED_TO_RND(8554803), bas_rnd());
 
-  bas_rnd_f64(-1.0);
+  bas_rnd_f32(-1.0f);
   bas_randomize_f64(-5);
-  assert_equals_f64_f64(SEED_TO_RND(6617393), bas_rnd());
-  assert_equals_f64_f64(SEED_TO_RND(3323696), bas_rnd());
-  assert_equals_f64_f64(SEED_TO_RND(4471091), bas_rnd());
+  assert_equals_f32_f32(SEED_TO_RND(6617393), bas_rnd());
+  assert_equals_f32_f32(SEED_TO_RND(3323696), bas_rnd());
+  assert_equals_f32_f32(SEED_TO_RND(4471091), bas_rnd());
 
-  bas_rnd_f64(-1.0);
+  bas_rnd_f32(-1.0f);
   bas_randomize_f64(1234.5);
-  assert_equals_f64_f64(SEED_TO_RND(4291633), bas_rnd());
-  assert_equals_f64_f64(SEED_TO_RND(6893104), bas_rnd());
-  assert_equals_f64_f64(SEED_TO_RND(3986483), bas_rnd());
+  assert_equals_f32_f32(SEED_TO_RND(4291633), bas_rnd());
+  assert_equals_f32_f32(SEED_TO_RND(6893104), bas_rnd());
+  assert_equals_f32_f32(SEED_TO_RND(3986483), bas_rnd());
 
-  assert_equals_f64_f64(SEED_TO_RND(9870467), bas_rnd_f64(-3.5));
+  assert_equals_f32_f32(SEED_TO_RND(9870467), bas_rnd_f32(-3.5f));
 }
 
 static void randomizeTwiceShouldKeepLowByteOfSeed(void) {
   bas_randomize_f64(10);
-  assert_equals_f64_f64(SEED_TO_RND(2948410), bas_rnd());
-  assert_equals_f64_f64(SEED_TO_RND(13766421), bas_rnd());
-  assert_equals_f64_f64(SEED_TO_RND(1049988), bas_rnd());
+  assert_equals_f32_f32(SEED_TO_RND(2948410), bas_rnd());
+  assert_equals_f32_f32(SEED_TO_RND(13766421), bas_rnd());
+  assert_equals_f32_f32(SEED_TO_RND(1049988), bas_rnd());
 
   bas_randomize_f64(10);
-  assert_equals_f64_f64(SEED_TO_RND(2769207), bas_rnd());
-  assert_equals_f64_f64(SEED_TO_RND(15890206), bas_rnd());
-  assert_equals_f64_f64(SEED_TO_RND(3551593), bas_rnd());
+  assert_equals_f32_f32(SEED_TO_RND(2769207), bas_rnd());
+  assert_equals_f32_f32(SEED_TO_RND(15890206), bas_rnd());
+  assert_equals_f32_f32(SEED_TO_RND(3551593), bas_rnd());
 }
 
 static void randomNumbersShouldBeRandom(void) {
   bas_randomize_f64(bas_timer());
-  double a = bas_rnd();
-  double b = bas_rnd();
-  double c = bas_rnd();
-  assert_not_equals_f64_f64(a, b);
-  assert_not_equals_f64_f64(a, c);
-  assert_not_equals_f64_f64(b, c);
+  float a = bas_rnd();
+  float b = bas_rnd();
+  float c = bas_rnd();
+  assert_not_equals_f32_f32(a, b);
+  assert_not_equals_f32_f32(a, c);
+  assert_not_equals_f32_f32(b, c);
 }
 
 static void sameSeedShouldGiveSameNumbers(void) {
-  static double random_numbers1[MAX_NUMBERS];
-  static double random_numbers2[MAX_NUMBERS];
+  static float random_numbers1[MAX_NUMBERS];
+  static float random_numbers2[MAX_NUMBERS];
 
-  bas_rnd_f64(-1.0);
+  bas_rnd_f32(-1.0f);
   bas_randomize_f64(10);
   for (int i = 0; i < MAX_NUMBERS; i++) {
     random_numbers1[i] = bas_rnd();
   }
 
-  bas_rnd_f64(-1.0);
+  bas_rnd_f32(-1.0f);
   bas_randomize_f64(10);
   for (int i = 0; i < MAX_NUMBERS; i++) {
     random_numbers2[i] = bas_rnd();
   }
 
-  assert_array_equals_f64_f64(random_numbers1, random_numbers2, MAX_NUMBERS);
+  assert_array_equals_f32_f32(random_numbers1, random_numbers2, MAX_NUMBERS);
 }
 
 static void differentSeedShouldGiveDifferentNumbers(void) {
-  static double random_numbers1[MAX_NUMBERS];
-  static double random_numbers2[MAX_NUMBERS];
+  static float random_numbers1[MAX_NUMBERS];
+  static float random_numbers2[MAX_NUMBERS];
 
   bas_randomize_f64(10);
   for (int i = 0; i < MAX_NUMBERS; i++) {
@@ -134,7 +134,7 @@ static void differentSeedShouldGiveDifferentNumbers(void) {
     random_numbers2[i] = bas_rnd();
   }
 
-  assert_array_not_equals_f64_f64(random_numbers1, random_numbers2, MAX_NUMBERS);
+  assert_array_not_equals_f32_f32(random_numbers1, random_numbers2, MAX_NUMBERS);
 }
 
 static void numbersShouldBeEquallyProbable(void) {
@@ -154,31 +154,31 @@ static void numbersShouldBeEquallyProbable(void) {
 
 static void seedEqZeroShouldReturnLastNumber(void) {
   bas_randomize_f64(bas_timer());
-  double expected = bas_rnd();
-  assert_equals_f64_f64(expected, bas_rnd_f64(0.0));
-  assert_equals_f64_f64(expected, bas_rnd_f64(0.0));
-  assert_equals_f64_f64(expected, bas_rnd_f64(0.0));
+  float expected = bas_rnd();
+  assert_equals_f32_f32(expected, bas_rnd_f32(0.0f));
+  assert_equals_f32_f32(expected, bas_rnd_f32(0.0f));
+  assert_equals_f32_f32(expected, bas_rnd_f32(0.0f));
 }
 
 static void seedGtZeroShouldReturnNextNumber(void) {
   bas_randomize_f64(bas_timer());
-  double unexpected = bas_rnd();
-  assert_not_equals_f64_f64(unexpected, bas_rnd_f64(1.0));
+  float unexpected = bas_rnd();
+  assert_not_equals_f32_f32(unexpected, bas_rnd_f32(1.0f));
 }
 
 static void seedLtZeroShouldReseedRNG(void) {
   bas_randomize_f64(bas_timer());
   bas_rnd();
-  assert_equals_f64_f64(SEED_TO_RND(3758214), bas_rnd_f64(-1.0));
+  assert_equals_f32_f32(SEED_TO_RND(3758214), bas_rnd_f32(-1.0f));
   bas_rnd();
-  assert_equals_f64_f64(SEED_TO_RND(3758214), bas_rnd_f64(-1.0));
+  assert_equals_f32_f32(SEED_TO_RND(3758214), bas_rnd_f32(-1.0f));
 }
 
 static void allNumbersShouldBeInValidRange(void) {
   bas_randomize_f64(bas_timer());
   bool all_in_range = true;
   for (int i = 0; i < MAX_NUMBERS; i++) {
-    double value = bas_rnd();
+    float value = bas_rnd();
     if (value < 0.0 || value >= 1.0) {
       all_in_range = false;
       break;
@@ -206,8 +206,8 @@ static void test_randomize_rnd(void) {
 // ---- Date and time ----
 
 static void test_timer(void) {
-  double time0 = bas_timer();
-  double time1 = bas_timer();
+  float time0 = bas_timer();
+  float time1 = bas_timer();
 
   assert_true_bool(time0 > 0.0);
   assert_true_bool(time1 > 0.0);
@@ -273,19 +273,21 @@ static void test_sleep(void) {
     return;
   }
 
-  double start, stop;
+  // A float timer value late in the day is off by up to about 4 ms
+  const float tolerance = 0.01f;
+  float start, stop;
 
   start = bas_timer();
   bas_sleep_f64(0.1);
   stop = bas_timer();
-  assert_true_bool(stop - start >= 0.1);
-  assert_true_bool(stop - start < 0.2);
+  assert_true_bool(stop - start >= 0.1f - tolerance);
+  assert_true_bool(stop - start < 0.2f);
 
   start = bas_timer();
   bas_sleep_f64(0.5);
   stop = bas_timer();
-  assert_true_bool(stop - start >= 0.5);
-  assert_true_bool(stop - start < 0.6);
+  assert_true_bool(stop - start >= 0.5f - tolerance);
+  assert_true_bool(stop - start < 0.6f);
 }
 
 // ---- Keyboard and screen ----
