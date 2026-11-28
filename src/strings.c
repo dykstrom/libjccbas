@@ -321,7 +321,21 @@ char *bas_str_i64(int64_t number) {
   return result;
 }
 
+char *bas_str_i32(int32_t number) {
+  int length = snprintf(0, 0, "% " PRId32, number);
+  char *result = bas_malloc(length + 1);
+  snprintf(result, length + 1, "% " PRId32, number);
+  return result;
+}
+
 char *bas_str_f64(double number) {
+  int length = snprintf(0, 0, "% f", number);
+  char *result = bas_malloc(length + 1);
+  snprintf(result, length + 1, "% f", number);
+  return result;
+}
+
+char *bas_str_f32(float number) {
   int length = snprintf(0, 0, "% f", number);
   char *result = bas_malloc(length + 1);
   snprintf(result, length + 1, "% f", number);
@@ -335,10 +349,24 @@ char *bas_hex_i64(int64_t number) {
   return result;
 }
 
+char *bas_hex_i32(int32_t number) {
+  int length = snprintf(0, 0, "%" PRIX32, (uint32_t) number);
+  char *result = bas_malloc(length + 1);
+  snprintf(result, length + 1, "%" PRIX32, (uint32_t) number);
+  return result;
+}
+
 char *bas_oct_i64(int64_t number) {
   int length = snprintf(0, 0, "%" PRIo64, number);
   char *result = bas_malloc(length + 1);
   snprintf(result, length + 1, "%" PRIo64, number);
+  return result;
+}
+
+char *bas_oct_i32(int32_t number) {
+  int length = snprintf(0, 0, "%" PRIo32, (uint32_t) number);
+  char *result = bas_malloc(length + 1);
+  snprintf(result, length + 1, "%" PRIo32, (uint32_t) number);
   return result;
 }
 
@@ -357,6 +385,19 @@ double bas_cvd_str(const char *s) {
   return result;
 }
 
+char *bas_mks_f32(float number) {
+  char *result = bas_malloc(5);
+  memcpy(result, &number, 4);
+  result[4] = 0;
+  return result;
+}
+
+float bas_cvs_str(const char *s) {
+  float result;
+  memcpy(&result, s, 4);
+  return result;
+}
+
 char *bas_mki_i64(int64_t number) {
   char *result = bas_malloc(9);
   memcpy(result, &number, 8);
@@ -367,6 +408,19 @@ char *bas_mki_i64(int64_t number) {
 int64_t bas_cvi_str(const char *s) {
   int64_t result;
   memcpy(&result, s, 8);
+  return result;
+}
+
+char *bas_mkl_i32(int32_t number) {
+  char *result = bas_malloc(5);
+  memcpy(result, &number, 4);
+  result[4] = 0;
+  return result;
+}
+
+int32_t bas_cvl_str(const char *s) {
+  int32_t result;
+  memcpy(&result, s, 4);
   return result;
 }
 

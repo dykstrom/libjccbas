@@ -60,9 +60,9 @@ char *bas_date();
 // Returns the current time as a string with format hh:mm:ss.
 char *bas_time();
 
-// Returns the number of seconds since midnight.
-// The decimals represent milliseconds.
-double bas_timer();
+// Returns the number of seconds since midnight, as a single precision
+// value. Late in the day, a float can only resolve about 8 milliseconds.
+float bas_timer();
 
 // Suspends the program for a number of seconds, or until a key is pressed.
 void bas_sleep_f64(double seconds);
@@ -75,11 +75,11 @@ void bas_sleep_f64(double seconds);
 // Reseeds the random number generator. Like in QuickBASIC 4.5, the low
 // byte of the old seed is kept, so calling bas_randomize_f64 twice with the same
 // seed does not restart the sequence. To restart a sequence, call
-// bas_rnd_f64 with a negative number before calling bas_randomize_f64.
+// bas_rnd_f32 with a negative number before calling bas_randomize_f64.
 void bas_randomize_f64(double seed);
 
 // Returns the next pseudo-random number in the sequence.
-double bas_rnd();
+float bas_rnd();
 
 // Returns the next pseudo-random number in the sequence, after possibly
 // reseeding the random number generator. Depending on the specified seed,
@@ -89,7 +89,7 @@ double bas_rnd();
 //                seed always returns the same number
 //   seed = 0.0   returns the last number generated
 //   seed > 0.0   returns the next pseudo-random number in the sequence
-double bas_rnd_f64(double seed);
+float bas_rnd_f32(float seed);
 
 #ifdef __cplusplus
 }

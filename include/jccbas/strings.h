@@ -120,14 +120,27 @@ char *bas_string_i64_str(int64_t len, const char *s);
 // Returns a string representation of the given integer value.
 char *bas_str_i64(int64_t number);
 
+// Returns a string representation of the given long integer value.
+char *bas_str_i32(int32_t number);
+
 // Returns a string representation of the given floating point value.
 char *bas_str_f64(double number);
+
+// Returns a string representation of the given single precision value.
+// The value is formatted like in bas_str_f64, after widening it to a double.
+char *bas_str_f32(float number);
 
 // Converts a numeric expression to a hexadecimal string.
 char *bas_hex_i64(int64_t number);
 
+// Converts a long integer to a hexadecimal string of at most 8 digits.
+char *bas_hex_i32(int32_t number);
+
 // Converts a numeric expression to an octal string.
 char *bas_oct_i64(int64_t number);
+
+// Converts a long integer to an octal string of at most 11 digits.
+char *bas_oct_i32(int32_t number);
 
 // ---- Binary conversion ----
 
@@ -139,6 +152,14 @@ char *bas_mkd_f64(double number);
 // This function is the inverse of bas_mkd_f64.
 double bas_cvd_str(const char *s);
 
+// Converts a float to a four-byte string. Note that the returned
+// string may contain null characters.
+char *bas_mks_f32(float number);
+
+// Convert a four-byte string containing a numeric value to a float.
+// This function is the inverse of bas_mks_f32.
+float bas_cvs_str(const char *s);
+
 // Converts an integer to a two-byte (actually eight-byte) string.
 // Note that the returned string may contain null characters. For
 // example, the call bas_mki_i64(0) will return a string that contains
@@ -148,6 +169,14 @@ char *bas_mki_i64(int64_t number);
 // Convert a string containing a numeric value to an integer.
 // This function is the inverse of bas_mki_i64.
 int64_t bas_cvi_str(const char *s);
+
+// Converts a long integer to a four-byte string. Note that the returned
+// string may contain null characters.
+char *bas_mkl_i32(int32_t number);
+
+// Convert a four-byte string containing a numeric value to a long integer.
+// This function is the inverse of bas_mkl_i32.
+int32_t bas_cvl_str(const char *s);
 
 // ---- Command line ----
 

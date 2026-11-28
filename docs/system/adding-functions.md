@@ -24,7 +24,7 @@ Make a helper a `static` function in the source file that uses it. If several so
 
 ## Code conventions
 
-- Integer returns use `int64_t` (matches JCC's integer type).
+- Numeric parameters and returns use the C type of their BASIC type: `int64_t` for `INTEGER`, `int32_t` for `LONG`, `float` for `SINGLE` and `double` for `DOUBLE`. See the token table in [public-api.md](public-api.md#symbol-naming).
 - String parameters are `const char *`.
 - Allocate memory with `bas_malloc` and `bas_realloc` from `mem_util.h`, never with `malloc` or `realloc` directly. They never return `NULL`: on failure they print `libjccbas: out of memory` to stderr and exit with status 1. A `NULL` returned to JCC-generated code would be registered with the GC, stored in a root slot, and crash later in unrelated code. The exception is `jcc_gc.c`, which uses the C allocator directly so that it stays self-contained (libjcccol vendors an identical copy).
-- Test assertions are inline functions in `tests/assert.h`, named `assert_equals_<type1>_<type2>(expected, actual)` with lower-case type tokens. Available variants: `i32`, `i64`, `f64`, `str`, `ptr`, `bool`, plus array comparisons.
+- Test assertions are inline functions in `tests/assert.h`, named `assert_equals_<type1>_<type2>(expected, actual)` with lower-case type tokens. Available variants: `i32`, `i64`, `f32`, `f64`, `str`, `ptr`, `bool`, plus array comparisons.
