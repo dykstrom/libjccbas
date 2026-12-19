@@ -43,6 +43,7 @@ The only helpers that several files share are `bas_malloc` and `bas_realloc` in 
 Some functions exist to support the compiler rather than to implement a BASIC intrinsic:
 
 - **String concatenation** (`strings.c`): `bas_add_str_str` implements the `+` operator on strings. Called by generated code, not a BASIC intrinsic.
+- **Writing in place** (`strings.c`): `bas_lset`, `bas_rset` and `bas_mid_set` implement assignment to fixed-length strings (`STRING * n`) and the LSET, RSET and MID$ statements. They write into a buffer that the caller passes in, and allocate nothing. See [public-api.md](public-api.md#functions-that-write-in-place).
 - **Line input** (`strings.c`): `bas_read_line` reads a line from standard input, dynamically allocating memory for variable-length input and returning a null-terminated string. Used by the compiler to implement BASIC's INPUT statement.
 - **GOSUB/RETURN stack** (`gosub.c`): runtime support for BASIC's GOSUB/RETURN control flow, called directly by LLVM IR the JCC compiler generates using `blockaddress` and `indirectbr` instructions. See [gosub.md](gosub.md).
 - **GC support** (`jcc_gc.c`): the runtime garbage collector — a precise mark-and-sweep collector with compiler-managed roots (a shadow stack). Called by JCC-generated code, not a BASIC intrinsic. The `jcc_gc.h` API is fixed by [jcc#63](https://github.com/dykstrom/jcc/issues/63) §3.2; this is the canonical copy (libjcccol vendors an identical one). See [garbage-collection.md](garbage-collection.md).

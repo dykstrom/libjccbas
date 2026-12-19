@@ -187,6 +187,44 @@ char *bas_rtrim_str(const char *s) {
   return result;
 }
 
+// ---- Writing in place ----
+
+// Returns the length of s, or max if s is longer than that.
+static size_t min_length(const char *s, int64_t max) {
+  size_t len = strlen(s);
+  return len < (size_t)max ? len : (size_t)max;
+}
+
+// The functions below use memmove, and copy before they fill, because src may
+// be the same buffer as dst.
+
+void bas_lset(char *dst, int64_t len, const char *src) {
+  size_t copy_len = min_length(src, len);
+
+  memmove(dst, src, copy_len);
+  memset(dst + copy_len, ' ', (size_t)len - copy_len);
+}
+
+void bas_rset(char *dst, int64_t len, const char *src) {
+  size_t copy_len = min_length(src, len);
+  size_t fill_len = (size_t)len - copy_len;
+
+  memmove(dst + fill_len, src, copy_len);
+  memset(dst, ' ', fill_len);
+}
+
+void bas_mid_set(char *dst, int64_t dst_len, int64_t start, int64_t length, const char *src) {
+  if (start < 1 || start > dst_len || length < 0) {
+    printf("Error: Illegal function call: mid$(\"%s\", %" PRId64 ", %" PRId64 ")", dst, start, length);
+    exit(1);
+  }
+
+  int64_t remaining = dst_len - start + 1;
+  int64_t max_len = length < remaining ? length : remaining;
+
+  memmove(dst + start - 1, src, min_length(src, max_len));
+}
+
 // ---- Searching ----
 
 // Internal helper function that performs the actual substring search.

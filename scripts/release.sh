@@ -26,7 +26,7 @@ TAG="v$VERSION"
 
 # Validate semver X.Y.Z. Pre-release suffixes (-rc1, -alpha, etc.) are not
 # accepted here — keep them out of release tags until we actually need them.
-if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     echo "Error: version must be X.Y.Z (got: $VERSION)" >&2
     exit 1
 fi

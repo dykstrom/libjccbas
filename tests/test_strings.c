@@ -291,6 +291,196 @@ static void test_rtrim(void) {
   free(actual);
 }
 
+// ---- Writing in place ----
+
+#define MAX_FIXED_LEN 32767
+
+// Static, because the default stack on Windows is only 1 MB
+static char long_dst[MAX_FIXED_LEN + 2];
+static char long_src[MAX_FIXED_LEN + 2];
+static char long_expected[MAX_FIXED_LEN + 2];
+
+// Fills s with len copies of c, and adds the final NUL.
+static void fill(char *s, char c, int len) {
+  memset(s, c, len);
+  s[len] = '\0';
+}
+
+static void should_lset(const char *target, const char *src, const char *expected) {
+  // The byte after the final NUL must not change either
+  char dst[16];
+  memset(dst, '#', sizeof(dst));
+  strcpy(dst, target);
+  int len = (int) strlen(target);
+
+  bas_lset(dst, len, src);
+
+  assert_equals_str_str(expected, dst);
+  assert_equals_i32_i32('#', dst[len + 1]);
+}
+
+static void should_rset(const char *target, const char *src, const char *expected) {
+  char dst[16];
+  memset(dst, '#', sizeof(dst));
+  strcpy(dst, target);
+  int len = (int) strlen(target);
+
+  bas_rset(dst, len, src);
+
+  assert_equals_str_str(expected, dst);
+  assert_equals_i32_i32('#', dst[len + 1]);
+}
+
+static void should_mid_set(int64_t start, int64_t length, const char *src, const char *expected) {
+  char dst[] = "abcde";
+  bas_mid_set(dst, 5, start, length, src);
+  assert_array_equals_char_char((char *) expected, dst, 6);
+}
+
+static void test_lset(void) {
+  // Shorter, equal, longer and empty values
+  should_lset("abcde", "ab", "ab   ");
+  should_lset("abcde", "vwxyz", "vwxyz");
+  should_lset("abcde", "vwxyz12", "vwxyz");
+  should_lset("abcde", "", "     ");
+
+  // Length 1
+  should_lset("a", "", " ");
+  should_lset("a", "x", "x");
+  should_lset("a", "xy", "x");
+
+  // Empty target
+  should_lset("", "ab", "");
+
+  // Fresh fixed-length string: no NUL bytes left
+  char fresh[6] = {0};
+  bas_lset(fresh, 5, "ab");
+  assert_array_equals_char_char("ab   ", fresh, 6);
+
+  // Same buffer as target and value
+  char same[] = "abcde";
+  bas_lset(same, 5, same);
+  assert_equals_str_str("abcde", same);
+
+  // Same buffer, with a value that ends before the end of the buffer
+  char same_short[6] = {'a', 'b', 0, 0, 0, 0};
+  bas_lset(same_short, 5, same_short);
+  assert_array_equals_char_char("ab   ", same_short, 6);
+
+  // Maximum length: shorter, equal and longer values
+  fill(long_dst, 'a', MAX_FIXED_LEN);
+  fill(long_expected, ' ', MAX_FIXED_LEN);
+  long_expected[0] = 'x';
+  bas_lset(long_dst, MAX_FIXED_LEN, "x");
+  assert_true_bool(strcmp(long_expected, long_dst) == 0);
+
+  fill(long_expected, 'x', MAX_FIXED_LEN);
+  for (int extra = 0; extra <= 1; extra++) {
+    fill(long_dst, 'a', MAX_FIXED_LEN);
+    fill(long_src, 'x', MAX_FIXED_LEN + extra);
+    bas_lset(long_dst, MAX_FIXED_LEN, long_src);
+    assert_true_bool(strcmp(long_expected, long_dst) == 0);
+  }
+}
+
+static void test_rset(void) {
+  // Shorter, equal, longer and empty values. A longer value keeps its first characters
+  should_rset("abcde", "ab", "   ab");
+  should_rset("abcde", "vwxyz", "vwxyz");
+  should_rset("abcde", "vwxyz12", "vwxyz");
+  should_rset("abcde", "", "     ");
+
+  // Length 1
+  should_rset("a", "", " ");
+  should_rset("a", "x", "x");
+  should_rset("a", "xy", "x");
+
+  // Empty target
+  should_rset("", "ab", "");
+
+  // Fresh fixed-length string: no NUL bytes left
+  char fresh[6] = {0};
+  bas_rset(fresh, 5, "ab");
+  assert_array_equals_char_char("   ab", fresh, 6);
+
+  // Same buffer as target and value
+  char same[] = "abcde";
+  bas_rset(same, 5, same);
+  assert_equals_str_str("abcde", same);
+
+  // Same buffer, with a value that overlaps its new position
+  char same_short[6] = {'a', 'b', 'c', 0, 0, 0};
+  bas_rset(same_short, 5, same_short);
+  assert_array_equals_char_char("  abc", same_short, 6);
+
+  // Maximum length: shorter, equal and longer values
+  fill(long_dst, 'a', MAX_FIXED_LEN);
+  fill(long_expected, ' ', MAX_FIXED_LEN);
+  long_expected[MAX_FIXED_LEN - 1] = 'x';
+  bas_rset(long_dst, MAX_FIXED_LEN, "x");
+  assert_true_bool(strcmp(long_expected, long_dst) == 0);
+
+  fill(long_expected, 'x', MAX_FIXED_LEN);
+  for (int extra = 0; extra <= 1; extra++) {
+    fill(long_dst, 'a', MAX_FIXED_LEN);
+    fill(long_src, 'x', MAX_FIXED_LEN + extra);
+    bas_rset(long_dst, MAX_FIXED_LEN, long_src);
+    assert_true_bool(strcmp(long_expected, long_dst) == 0);
+  }
+}
+
+static void test_mid_set(void) {
+  // Value equal to, shorter than and longer than length
+  should_mid_set(2, 2, "XY", "aXYde");
+  should_mid_set(2, 3, "XY", "aXYde");
+  should_mid_set(2, 1, "XYZ", "aXcde");
+
+  // No length in the BASIC statement: the caller passes the target length
+  should_mid_set(2, 5, "XY", "aXYde");
+  should_mid_set(4, 5, "XYZ", "abcXY");
+
+  // Cut at the end of the target
+  should_mid_set(4, 3, "XYZ", "abcXY");
+  should_mid_set(5, 5, "XY", "abcdX");
+  should_mid_set(1, 5, "UVWXYZ", "UVWXY");
+
+  // Zero length and empty value change nothing
+  should_mid_set(2, 0, "XY", "abcde");
+  should_mid_set(2, 1, "", "abcde");
+
+  // Large lengths
+  should_mid_set(2, 32767, "XY", "aXYde");
+  should_mid_set(2, INT64_MAX, "XY", "aXYde");
+
+  // Fresh fixed-length string: only the replaced bytes change
+  char fresh[6] = {0};
+  char fresh_expected[6] = {0, 'X', 'Y', 0, 0, 0};
+  bas_mid_set(fresh, 5, 2, 2, "XY");
+  assert_array_equals_char_char(fresh_expected, fresh, 6);
+
+  // Same buffer as target and value
+  char same[] = "abcde";
+  bas_mid_set(same, 5, 2, 5, same);
+  assert_equals_str_str("aabcd", same);
+
+  // Target length 1
+  char one[] = "a";
+  bas_mid_set(one, 1, 1, 1, "XY");
+  assert_equals_str_str("X", one);
+
+  // Maximum target length: last character, and the entire target
+  fill(long_dst, 'a', MAX_FIXED_LEN);
+  fill(long_expected, 'a', MAX_FIXED_LEN);
+  long_expected[MAX_FIXED_LEN - 1] = 'X';
+  bas_mid_set(long_dst, MAX_FIXED_LEN, MAX_FIXED_LEN, MAX_FIXED_LEN, "XY");
+  assert_true_bool(strcmp(long_expected, long_dst) == 0);
+
+  fill(long_src, 'x', MAX_FIXED_LEN + 1);
+  fill(long_expected, 'x', MAX_FIXED_LEN);
+  bas_mid_set(long_dst, MAX_FIXED_LEN, 1, MAX_FIXED_LEN, long_src);
+  assert_true_bool(strcmp(long_expected, long_dst) == 0);
+}
+
 // ---- Searching ----
 
 static void test_instr(void) {
@@ -723,10 +913,10 @@ static void test_mki_cvi(void) {
   assert_equals_i64_i64(0x6261, bas_cvi_str("ab\0\0\0\0\0\0"));
 
   // Test converting to a string and then back again
-  for (int i = 0; i < 10; i++) {
-    int value = rand() * rand() - rand() * rand();
-    char *s = bas_mki_i64(value);
-    assert_equals_i64_i64(value, bas_cvi_str(s));
+  int64_t values[] = {0, 1, -1, 4711, INT32_MAX, INT32_MIN, INT64_MAX, INT64_MIN};
+  for (size_t i = 0; i < sizeof(values) / sizeof(values[0]); i++) {
+    char *s = bas_mki_i64(values[i]);
+    assert_equals_i64_i64(values[i], bas_cvi_str(s));
     free(s);
   }
 }
@@ -866,6 +1056,9 @@ int main(void) {
   test_mid();
   test_ltrim();
   test_rtrim();
+  test_lset();
+  test_rset();
+  test_mid_set();
   test_instr();
   test_lcase();
   test_ucase();

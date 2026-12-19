@@ -49,7 +49,8 @@ These rules make the mapping mechanical:
   `bas_timer_void`.
 - A function whose parameters are not BASIC types has the prefix only. JCC
   calls these functions to support the generated code. `bas_gosub_push` takes a
-  `void *` and `bas_init_command_line` takes `int argc, char *argv[]`.
+  `void *`, `bas_init_command_line` takes `int argc, char *argv[]`, and
+  `bas_lset` takes a buffer to write into.
 
 Examples:
 
@@ -69,6 +70,29 @@ Examples:
 The scheme is the one libjcccol uses, with `bas_` in place of `col_`.
 [ADR 0003](../adr/0003-bas-symbol-naming-scheme.md) records the decision and
 the alternatives.
+
+## Functions that write in place
+
+`bas_lset`, `bas_rset` and `bas_mid_set` change a string in a buffer that the
+caller owns, and return nothing. No other function changes a string argument.
+A function that returns a string always returns a new one. The caller must
+know this about the three functions:
+
+- The buffer length is a parameter and does not include the final NUL. The
+  functions never measure the buffer with `strlen`, because a fixed-length
+  string that has not been assigned holds only NUL bytes.
+- They never write the final NUL, so the buffer must already have one.
+- The value may be the same buffer as the target, as in `RSET f = f`. JCC
+  passes the address of a fixed-length string without a copy.
+- JCC strings are shared. To change a variable-length string, JCC must copy it
+  first and pass the copy.
+- `bas_mid_set` has no variant without a length. For `MID$(s, start) = v`, the
+  caller passes the length of the target as the length.
+
+The edge cases follow QuickBASIC 4.5, as measured for
+[jcc#127](https://github.com/dykstrom/jcc/issues/127). `bas_mid_set` does not
+have QuickBASIC's limit of 32767 for the start and the length, because JCC's
+`INTEGER` is 64 bits.
 
 ## Other naming conventions
 

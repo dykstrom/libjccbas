@@ -21,6 +21,7 @@
  * The BASIC string functions, the + operator on strings, the conversions
  * between numbers and strings, COMMAND$, and line input.
  *
+ * bas_lset, bas_rset and bas_mid_set write into a buffer that the caller owns.
  * Every function that returns a string returns a newly allocated block.
  * It is the caller's responsibility to free this memory. If an allocation
  * fails, the function prints an error message to stderr and exits with
@@ -75,6 +76,32 @@ char *bas_ltrim_str(const char *s);
 
 // Returns a copy of the given string, with trailing whitespace removed.
 char *bas_rtrim_str(const char *s);
+
+// ---- Writing in place ----
+
+// These functions write into dst, a buffer of len characters plus a final NUL.
+// They never write the final NUL, and never change the length of the string.
+// The length is a parameter, because a fixed-length string that has not been
+// assigned holds only NUL bytes. src may be the same buffer as dst.
+
+// Copies src to the start of dst, and fills the rest of dst with spaces.
+// If src is longer than len, only the first len characters are copied.
+// This function is used to implement LSET and assignment to fixed-length strings.
+void bas_lset(char *dst, int64_t len, const char *src);
+
+// Copies src to the end of dst, and fills the start of dst with spaces.
+// If src is longer than len, only the first len characters are copied, like in bas_lset.
+// This function is used to implement RSET.
+void bas_rset(char *dst, int64_t len, const char *src);
+
+// Replaces characters in dst with the first characters of src, starting at the
+// specified position (1-based). Replaces at most length characters, and stops
+// at the end of src or dst. If the BASIC statement has no length, pass dst_len.
+// If start is less than 1 or greater than dst_len, an "Illegal function call" error
+// is raised and the program exits.
+// If length is negative, an "Illegal function call" error is raised and the program exits.
+// This function is used to implement the MID$ statement.
+void bas_mid_set(char *dst, int64_t dst_len, int64_t start, int64_t length, const char *src);
 
 // ---- Searching ----
 
