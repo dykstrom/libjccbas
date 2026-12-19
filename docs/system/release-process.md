@@ -59,7 +59,13 @@ git push origin :refs/tags/vX.Y.Z
 
 ## Release notes
 
-The `create-release` job writes the release notes. They hold a header, a What's Changed section that links the commit history, and Platform Support. They have no installation or usage steps, because JCC downloads the archive and extracts the library itself. The maintainer can expand What's Changed by hand on the GitHub release page.
+The `create-release` job writes the release notes. They hold a header, a What's Changed section that links the commit history, and Platform Support. They have no installation or usage steps, because JCC downloads the archive and extracts the library itself. The maintainer expands the notes by hand on the GitHub release page, after the release job has finished. The expanded notes replace What's Changed with these parts:
+
+- A sentence that says whether the release is major or minor, which JCC issue it supports, and whether JCC must be updated to use it.
+- The sections Breaking changes, New and Changed, with user-visible changes only. A section with nothing in it is left out.
+- A link that compares the release with the previous tag, `compare/vA.B.C...vX.Y.Z`.
+
+The notes of v4.0.0 and v4.1.0 follow this format.
 
 ## Version numbering
 
