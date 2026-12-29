@@ -51,6 +51,9 @@
 
 // Returns true if a key has been pressed, without waiting for one.
 static bool key_pressed(void) {
+  // Make pending PRINT output visible before INKEY$ or SLEEP checks for input.
+  fflush(stdout);
+
 #ifdef _WIN32
   return _kbhit();
 #else
