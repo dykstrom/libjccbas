@@ -518,6 +518,9 @@ char *bas_command() {
 // ---- Line input ----
 
 char *bas_read_line(void) {
+  // A caller reading our output through a pipe may be waiting for a prompt.
+  fflush(stdout);
+
   int length = 0;
   int size = 64;
   char *buffer = bas_malloc(size);
