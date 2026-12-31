@@ -30,6 +30,7 @@
 #include <string.h>
 
 #include "mem_util.h"
+#include "stdin_util.h"
 
 // ---- Helpers ----
 
@@ -518,6 +519,7 @@ char *bas_command() {
 // ---- Line input ----
 
 char *bas_read_line(void) {
+  bas_unbuffer_stdin();
   int length = 0;
   int size = 64;
   char *buffer = bas_malloc(size);

@@ -24,6 +24,9 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#ifndef _WIN32
+#include <sys/wait.h>
+#endif
 
 #include "assert.h"
 #include "jccbas.h"
@@ -308,6 +311,79 @@ static void test_inkey(void) {
   should_not_wait();
 }
 
+#ifndef _WIN32
+static void run_with_piped_stdin(const char *input, void (*fn)(void)) {
+  int fds[2];
+  assert_true_bool(pipe(fds) == 0);
+  size_t len = strlen(input);
+  assert_true_bool(write(fds[1], input, len) == (ssize_t)len);
+
+  fflush(stdout);
+  pid_t pid = fork();
+  assert_true_bool(pid >= 0);
+  if (pid == 0) {
+    dup2(fds[0], STDIN_FILENO);
+    close(fds[0]);
+    // Keep fds[1] open in the parent (close in child) so the pipe does not
+    // signal EOF immediately after the buffered bytes are consumed.
+    close(fds[1]);
+    fn();
+    fflush(stdout);
+    _exit(0);
+  }
+
+  close(fds[0]);
+  int status = 0;
+  assert_true_bool(waitpid(pid, &status, 0) == pid);
+  close(fds[1]);
+  assert_true_bool(WIFEXITED(status) && WEXITSTATUS(status) == 0);
+}
+
+static void assert_inkey_eq(const char *expected) {
+  char *actual = bas_inkey();
+  assert_equals_str_str(expected, actual);
+  free(actual);
+}
+
+static void check_inkey_after_read_line_pipe(void) {
+  char *first = bas_read_line();
+  assert_equals_str_str("go", first);
+  free(first);
+
+  assert_inkey_eq("s");
+  assert_inkey_eq("t");
+  assert_inkey_eq("o");
+
+  char *second = bas_read_line();
+  assert_equals_str_str("p", second);
+  free(second);
+
+  assert_inkey_eq("");
+}
+
+static void check_inkey_multiple_chars_pipe(void) {
+  assert_inkey_eq("a");
+  assert_inkey_eq("b");
+  assert_inkey_eq("c");
+  assert_inkey_eq("");
+}
+
+static void check_sleep_drains_buffered_pipe(void) {
+  char *first = bas_read_line();
+  assert_equals_str_str("go", first);
+  free(first);
+
+  bas_sleep_f64(0.05);
+  assert_inkey_eq("");
+}
+
+static void test_inkey_piped(void) {
+  run_with_piped_stdin("go\nstop\n", check_inkey_after_read_line_pipe);
+  run_with_piped_stdin("abc", check_inkey_multiple_chars_pipe);
+  run_with_piped_stdin("go\nstop\n", check_sleep_drains_buffered_pipe);
+}
+#endif
+
 static void should_return_column_at_start(void) {
   // At the start of a line, POS should return 1
   printf("\n");
@@ -384,6 +460,9 @@ int main(void) {
   test_date_time();
   test_sleep();
   test_inkey();
+#ifndef _WIN32
+  test_inkey_piped();
+#endif
   test_pos();
   test_csrlin();
   return 0;
