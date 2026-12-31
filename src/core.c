@@ -46,6 +46,7 @@
 #endif
 
 #include "mem_util.h"
+#include "stdin_util.h"
 
 // ---- Platform helpers ----
 
@@ -54,6 +55,7 @@ static bool key_pressed(void) {
 #ifdef _WIN32
   return _kbhit();
 #else
+  bas_unbuffer_stdin();
   // Check if stdin is a terminal
   if (!isatty(STDIN_FILENO)) {
     // Not a terminal - use select() directly without terminal manipulation
@@ -92,10 +94,17 @@ static int read_key(void) {
 #ifdef _WIN32
   return _getch();
 #else
+  bas_unbuffer_stdin();
+  if (!isatty(STDIN_FILENO)) {
+    return getchar();
+  }
+
   struct termios oldt, newt;
   int ch;
 
-  tcgetattr(STDIN_FILENO, &oldt);
+  if (tcgetattr(STDIN_FILENO, &oldt) != 0) {
+    return getchar();
+  }
   newt = oldt;
   newt.c_lflag &= ~(ICANON | ECHO);
   tcsetattr(STDIN_FILENO, TCSANOW, &newt);
